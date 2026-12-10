@@ -32,6 +32,7 @@ type options struct {
 	byCKAID      bool
 	mechOver     string
 	maxObjects   int
+	allowLegacy  bool
 }
 
 type handler func(o *options, out io.Writer) error
@@ -44,6 +45,7 @@ type actionDef struct {
 	needHSM bool
 	flags   []string // action-specific flags (connection flags are added for HSM actions)
 	keyType string   // subcommand-form default for keyType ("" = EC)
+	legacy  string   // deprecated mechanism this action uses ("" = none)
 	run     handler
 }
 
@@ -65,6 +67,11 @@ var groupTitles = []struct{ id, title string }{
 	{groupDev, "Developer / Test Commands:"},
 }
 
+const (
+	legacyDES3      = "DES3 (CKM_DES3_KEY_GEN / CKM_DES3_CBC_PAD)"
+	legacyDES3Alter = "AES (wrap-aes / generate-aes)"
+)
+
 var connFlags = []string{"lib", "slot", "pin", "less"}
 
 var actionDefs = []actionDef{
@@ -84,7 +91,7 @@ var actionDefs = []actionDef{
 	{action: "generateAES", command: "generate-aes", group: groupKeys, short: "Generate an AES key", needHSM: true,
 		flags: []string{"keyType", "keyLen", "keyLabel", "maxObjectsToList"}, keyType: "AES", run: runGenerateAES},
 	{action: "generateDES", command: "generate-des", group: groupKeys, short: "Generate a DES3 key", needHSM: true,
-		flags: []string{"keyType", "keyLen", "keyLabel"}, keyType: "DES3", run: runGenerateDES},
+		flags: []string{"keyType", "keyLen", "keyLabel"}, keyType: "DES3", legacy: legacyDES3, run: runGenerateDES},
 
 	{action: "generateCSR", command: "csr", group: groupCerts, short: "Generate a CSR from an EC key on the token", needHSM: true,
 		flags: []string{"keyType", "keyLabel", "csrInfo", "outFile"}, run: runGenerateCSR},
@@ -92,11 +99,11 @@ var actionDefs = []actionDef{
 		flags: []string{"keyFile", "keyLabel"}, run: runImportCert},
 
 	{action: "wrapKeyWithDES3", command: "wrap-des3", group: groupWrap, short: "Wrap a token key with a DES3 wrapping key", needHSM: true,
-		flags: []string{"wrapKey", "keyType", "objClass", "keyLabel", "byCKAID", "mechanismOverride", "outFile", "noDec"}, run: runWrapDES3},
+		flags: []string{"wrapKey", "keyType", "objClass", "keyLabel", "byCKAID", "mechanismOverride", "outFile", "noDec"}, legacy: legacyDES3, run: runWrapDES3},
 	{action: "wrapKeyWithAES", command: "wrap-aes", group: groupWrap, short: "Wrap a token key with an AES wrapping key", needHSM: true,
 		flags: []string{"wrapKey", "keyType", "objClass", "keyLabel", "byCKAID", "mechanismOverride", "outFile", "noDec"}, run: runWrapAES},
 	{action: "unwrapASYMWithDES3", command: "unwrap-des3", group: groupWrap, short: "Unwrap key material onto the token using a DES3 wrapping key", needHSM: true,
-		flags: []string{"wrapKey", "keyType", "keyFile", "keyStore", "keyStorepass", "keyLabel", "key", "keyLen"}, run: runUnwrapDES3},
+		flags: []string{"wrapKey", "keyType", "keyFile", "keyStore", "keyStorepass", "keyLabel", "key", "keyLen"}, legacy: legacyDES3, run: runUnwrapDES3},
 
 	{action: "getSKI", command: "ski", group: groupSKI, short: "Compute the SKI of a private key file",
 		flags: []string{"keyFile", "keyType"}, run: runGetSKI},

@@ -38,6 +38,7 @@ func newFlagSet(o *options, name string) *flag.FlagSet {
 	fs.BoolVar(&o.byCKAID, "byCKAID", false, "when set we will assume keyLabel is a CKA_ID represented as a string")
 	fs.StringVar(&o.mechOver, "mechanismOverride", "", "Allow override of mechanism - only supported on certain operations [wrapKeyWithDES3, wrapKeyWithAES]")
 	fs.IntVar(&o.maxObjects, "maxObjectsToList", 50, "How many objects to print when listing")
+	fs.BoolVar(&o.allowLegacy, "allowLegacy", false, "Acknowledge use of deprecated legacy mechanisms (DES3, SHA-1) and silence the deprecation warning; legacy actions run either way")
 	return fs
 }
 
@@ -84,6 +85,7 @@ func (u usageError) Unwrap() error { return u.err }
 
 // execute runs the CLI and returns the process exit code.
 func execute(args []string, stdout, stderr io.Writer) int {
+	legacyWarnOut = stderr
 	if len(args) == 0 || (strings.HasPrefix(args[0], "-") && !isRootHelp(args[0])) {
 		return runLegacy(args, stdout, stderr)
 	}
@@ -137,6 +139,9 @@ func runLegacy(args []string, stdout, stderr io.Writer) int {
 }
 
 func executeAction(def *actionDef, o *options, out io.Writer) (err error) {
+	if def.legacy != "" {
+		warnLegacy(def.legacy, legacyDES3Alter, o.allowLegacy)
+	}
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("%s failed: internal error: %v", def.action, r)
@@ -207,6 +212,9 @@ func buildCommand(def *actionDef, stdout io.Writer) *cobra.Command {
 		},
 	}
 	names := def.flags
+	if def.legacy != "" {
+		names = append(append([]string{}, names...), "allowLegacy")
+	}
 	if def.needHSM {
 		names = append(append([]string{}, connFlags...), names...)
 	}
