@@ -119,18 +119,24 @@ func (csp *impl) verifyECDSA(k ecdsaPublicKey, signature, digest []byte, opts bc
 // SKI returns the subject key identifier of this key.
 
 func (k *EcdsaKey) GetCSRInfo(jsonFile string) CSRInfo {
+	var host CSRInfo
+	// CSR host info is optional: with no file (the common case, e.g. a plain generateCSR) there is
+	// nothing to read, so return the zero value quietly instead of printing a read/parse error.
+	if jsonFile == "" {
+		return host
+	}
 	raw, err := os.ReadFile(jsonFile)
 	if err != nil {
-		fmt.Printf("err.Error() %s\n", jsonFile)
+		fmt.Fprintf(os.Stderr, "could not read CSR info file %s: %v\n", jsonFile, err)
+		return host
 	}
-
-	var host CSRInfo
-	err = json.Unmarshal(raw, &host)
-	if err != nil {
-		fmt.Printf("error unmarshalling json %s\n", err)
+	if len(raw) == 0 {
+		return host
+	}
+	if err := json.Unmarshal(raw, &host); err != nil {
+		fmt.Fprintf(os.Stderr, "could not parse CSR info file %s: %v\n", jsonFile, err)
 	}
 	return host
-
 }
 
 func ToJson(p interface{}) string {

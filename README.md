@@ -171,7 +171,9 @@ SoftHSM2 library plus the `softhsm2-util` CLI on your `PATH`:
 You do **not** need to create a token by hand: the tests provision their own throwaway token (the
 `newToken` helper runs `softhsm2-util --init-token --free` into a per-test temp directory and points
 `SOFTHSM2_CONF` at it), so installing the library is enough. The library is auto-discovered on the
-usual paths; if yours lives elsewhere, set `SOFTHSM2_LIB=/path/to/libsofthsm2.so`. Then:
+usual paths, including Homebrew's `Cellar` (both `.so` and `.dylib`, Apple Silicon and Intel). If
+yours lives somewhere else, set `SOFTHSM2_LIB` to it — find the path with
+`find "$(brew --prefix)" -name 'libsofthsm2*'` (pick the `.so`/`.dylib`, not the `.a`). Then:
 
 ```
 SOFTHSM2_REQUIRED=1 go test -count=1 -v ./pkcs11wrapper/...   # token-backed regression tests
