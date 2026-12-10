@@ -406,10 +406,9 @@ func (p11w *Pkcs11Wrapper) ListObjects(template []*pkcs11.Attribute, max int) {
 		fmt.Println("Could not find any objects:", err)
 	} else {
 
-		// prepare table headers
-		table := tablewriter.NewWriter(os.Stdout)
-		table.Header([]string{"COUNT", "CKA_CLASS", "CKA_LABEL", "CKA_ID", "CKA_KEY_TYPE", "CKA_KEY_LEN", "CKA_SUBJECT", "CKA_ISSUER"})
-		table.Caption(tw.Caption{Text: fmt.Sprintf("Total objects found (max %d): %d", max, len(objects))})
+		var rows [][]string
+		var psCol []string
+		anyPQC := false
 
 		// populate table data
 		for i, k := range objects {
@@ -486,36 +485,50 @@ func (p11w *Pkcs11Wrapper) ListObjects(template []*pkcs11.Attribute, max int) {
 
 			// CKA_VALUE_LEN returns an 8 byte slice, lets convert that into a uint64 (8x8 bits)
 			keyLength, _ := binary.Uvarint(ckaValueLen[0].Value[0:8])
+			subject, issuer := "", ""
 			if CaseInsensitiveContains(os.Getenv("SECURITY_P11TOOL_DEBUG"), "TRUE") {
-				if err := table.Append(
-					[]string{
-						fmt.Sprintf("%03d", i+1),
-						DecodeCKACLASS(al[2].Value[0]),
-						fmt.Sprintf("%s", al[0].Value),
-						fmt.Sprintf("%x", al[1].Value),
-						DecodeCKAKEY(ckaKeyType[0].Value[0]),
-						fmt.Sprintf("%d", keyLength),
-						fmt.Sprintf("%c", ckaSubject[0].Value),
-						fmt.Sprintf("%c", ckaIssuer[0].Value),
-					},
-				); err != nil {
-					fmt.Println("Error adding table row:", err)
+				subject = fmt.Sprintf("%c", ckaSubject[0].Value)
+				issuer = fmt.Sprintf("%c", ckaIssuer[0].Value)
+			}
+			rows = append(rows, []string{
+				fmt.Sprintf("%03d", i+1),
+				DecodeCKACLASS(al[2].Value[0]),
+				fmt.Sprintf("%s", al[0].Value),
+				fmt.Sprintf("%x", al[1].Value),
+				DecodeCKAKEY(ckaKeyType[0].Value[0]),
+				fmt.Sprintf("%d", keyLength),
+				subject,
+				issuer,
+			})
+
+			ps := ""
+			kt := uint(ckaKeyType[0].Value[0])
+			if DecodeCKACLASS(al[2].Value[0]) != "CKO_CERTIFICATE" && (kt == CKK_ML_KEM || kt == CKK_ML_DSA) {
+				anyPQC = true
+				var raw []byte
+				if psAttr, perr := p11w.Context.GetAttributeValue(p11w.Session, k,
+					[]*pkcs11.Attribute{pkcs11.NewAttribute(CKA_PARAMETER_SET, nil)}); perr == nil && len(psAttr) == 1 {
+					raw = psAttr[0].Value
 				}
-			} else {
-				if err := table.Append(
-					[]string{
-						fmt.Sprintf("%03d", i+1),
-						DecodeCKACLASS(al[2].Value[0]),
-						fmt.Sprintf("%s", al[0].Value),
-						fmt.Sprintf("%x", al[1].Value),
-						DecodeCKAKEY(ckaKeyType[0].Value[0]),
-						fmt.Sprintf("%d", keyLength),
-						fmt.Sprint(""),
-						fmt.Sprint(""),
-					},
-				); err != nil {
-					fmt.Println("Error adding table row:", err)
-				}
+				ps = RenderPQCParameterSet(kt, raw)
+			}
+			psCol = append(psCol, ps)
+		}
+
+		// prepare table headers; the parameter set column only appears when PQC keys are listed
+		table := tablewriter.NewWriter(os.Stdout)
+		header := []string{"COUNT", "CKA_CLASS", "CKA_LABEL", "CKA_ID", "CKA_KEY_TYPE", "CKA_KEY_LEN", "CKA_SUBJECT", "CKA_ISSUER"}
+		if anyPQC {
+			header = append(header, "CKA_PARAMETER_SET")
+		}
+		table.Header(header)
+		table.Caption(tw.Caption{Text: fmt.Sprintf("Total objects found (max %d): %d", max, len(objects))})
+		for i, row := range rows {
+			if anyPQC {
+				row = append(row, psCol[i])
+			}
+			if err := table.Append(row); err != nil {
+				fmt.Println("Error adding table row:", err)
 			}
 		}
 

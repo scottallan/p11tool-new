@@ -90,6 +90,17 @@ PKCS11 provider found specified slot label: myvmeslot (slot: 498477766, index: 0
 +-------+-----------------+------------------------------------------------------------------+------------------------------------------------------------------+--------------+-------------+-------------+------------+
 ```
 
+### Generating PQC Key Pairs (ML-KEM / ML-DSA)
+On a PKCS#11 v3.2 token that supports post-quantum mechanisms, choose the parameter set with `-keyType`.
+Valid names (exact, case-sensitive): `ML-KEM-512`, `ML-KEM-768`, `ML-KEM-1024`, `ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`.
+Uses standard `CKM_ML_KEM_KEY_PAIR_GEN` / `CKM_ML_DSA_KEY_PAIR_GEN` and `CKA_PARAMETER_SET`; no vendor mechanisms.
+```
+./p11tool-new generate -keyType ML-KEM-768 -keyLabel mykem -slot slot -pin 1234 -lib /path/to/libpkcs11.so
+./p11tool-new -action generate -keyType ML-DSA-65 -keyLabel mydsa -slot slot -pin 1234 -lib /path/to/libpkcs11.so
+```
+The public and private key share the same `CKA_ID` and `CKA_LABEL` (the `-keyLabel` value, default `tmpkey`) and are persistent token objects.
+`list` adds a `CKA_PARAMETER_SET` column when PQC keys are present (`UNKNOWN` if the token does not report a known value); output is unchanged otherwise.
+
 ### Generating CSR & Importing Signed Cert (EC ONLY)
 Generate CSR for new keys
 ```

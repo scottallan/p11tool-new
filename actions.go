@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/miekg/pkcs11"
 	pw "github.com/scottallan/p11tool-new/pkcs11wrapper"
@@ -80,7 +81,7 @@ var actionDefs = []actionDef{
 	{action: "deleteObj", command: "delete", group: groupObjects, short: "Delete objects by class and label (-objClass ALL deletes everything)", needHSM: true,
 		flags: []string{"objClass", "keyLabel"}, run: runDeleteObj},
 
-	{action: "generate", command: "generate", group: groupKeys, short: "Generate an EC or RSA key pair on the token", needHSM: true,
+	{action: "generate", command: "generate", group: groupKeys, short: "Generate an EC, RSA or PQC (ML-KEM-*, ML-DSA-*) key pair on the token", needHSM: true,
 		flags: []string{"keyType", "keyLen", "keyLabel"}, run: runGenerate},
 	{action: "import", command: "import", group: groupKeys, short: "Import a key from a file or hex string", needHSM: true,
 		flags: []string{"keyFile", "keyType", "keyStore", "keyStorepass", "key", "keyLabel"}, run: runImport},
@@ -171,7 +172,10 @@ func runGenerate(o *options, out io.Writer) error {
 		_, err := p11w.GenerateEC(ec)
 		return err
 	}
-	return fmt.Errorf("generate supports keyType EC or RSA, got %q", o.keyType)
+	if pw.LooksLikePQCKeyType(o.keyType) {
+		return p11w.GeneratePQC(o.keyType, o.keyLabel)
+	}
+	return fmt.Errorf("generate supports keyType EC, RSA or PQC (%s), got %q", strings.Join(pw.PQCParameterSetNames(), ", "), o.keyType)
 }
 
 func runDeleteObj(o *options, out io.Writer) error {

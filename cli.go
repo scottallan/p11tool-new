@@ -23,7 +23,7 @@ func newFlagSet(o *options, name string) *flag.FlagSet {
 	fs.StringVar(&o.pin, "pin", "", "Slot PIN (prompted for when empty)")
 	fs.StringVar(&o.action, "action", "list", "Action to run: "+actionNames())
 	fs.StringVar(&o.keyFile, "keyFile", "/some/dir/key.pem)", "path to key you want to import or getSKI")
-	fs.StringVar(&o.keyType, "keyType", "EC", "Type of key (EC,RSA,GENERIC_SECRET,AES,SHA256_HMAC,SHA384_HMAC,DES3)")
+	fs.StringVar(&o.keyType, "keyType", "EC", "Type of key (EC,RSA,GENERIC_SECRET,AES,SHA256_HMAC,SHA384_HMAC,DES3; generate also ML-KEM-512|768|1024, ML-DSA-44|65|87)")
 	fs.IntVar(&o.keyLen, "keyLen", 32, "Key Length for CKK_GENERIC_SECRET (32,48,...)")
 	fs.StringVar(&o.keyLabel, "keyLabel", "tmpkey", "Label of the key / object")
 	fs.StringVar(&o.keyStore, "keyStore", "file", "Keystore Type (file,pkcs12)")
