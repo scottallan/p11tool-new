@@ -1,9 +1,10 @@
 module github.com/scottallan/p11tool-new
 
-go 1.20
+go 1.21.0
 
 require (
 	github.com/cloudflare/cfssl v1.6.5
+	github.com/hyperledger/fabric-lib-go v1.1.2
 	github.com/miekg/pkcs11 v1.1.1
 	github.com/olekukonko/tablewriter v0.0.5
 	github.com/scottallan/crypto v0.0.0-20180502132942-cfb533297c45
@@ -13,7 +14,6 @@ require (
 
 require (
 	github.com/google/certificate-transparency-go v1.2.1 // indirect
-	github.com/hyperledger/fabric-lib-go v1.1.2 // indirect
 	github.com/mattn/go-runewidth v0.0.16 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
 	golang.org/x/sys v0.24.0 // indirect

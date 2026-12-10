@@ -1,0 +1,20 @@
+name: softhsm2-regression
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Install SoftHSM2
+        run: sudo apt-get update && sudo apt-get install -y softhsm2 gcc
+      - name: Build and vet
+        run: go build ./... && go vet ./...
+      - name: Regression tests
+        env:
+          SOFTHSM2_REQUIRED: "1"
+        run: go test -count=1 -v ./pkcs11wrapper/...
