@@ -259,8 +259,21 @@ func softhsmLib() string {
 	if p := os.Getenv("SOFTHSM2_LIB"); p != "" {
 		return p
 	}
-	for _, p := range []string{"/usr/lib/softhsm/libsofthsm2.so", "/usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2.so",
-		"/usr/lib64/pkcs11/libsofthsm2.so", "/usr/local/lib/softhsm/libsofthsm2.so", "/opt/homebrew/lib/softhsm/libsofthsm2.so"} {
+	candidates := []string{"/usr/lib/softhsm/libsofthsm2.so", "/usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2.so",
+		"/usr/lib64/pkcs11/libsofthsm2.so", "/usr/local/lib/softhsm/libsofthsm2.so", "/opt/homebrew/lib/softhsm/libsofthsm2.so",
+		"/opt/homebrew/lib/softhsm/libsofthsm2.dylib", "/usr/local/lib/softhsm/libsofthsm2.dylib"}
+	// Homebrew keg-only / unlinked install: the module lives under Cellar, versioned (.so on
+	// Apple Silicon, .dylib elsewhere), so glob both prefixes. The static .a archive is skipped below.
+	for _, pat := range []string{"/opt/homebrew/Cellar/softhsm/*/lib/softhsm/libsofthsm2.*",
+		"/usr/local/Cellar/softhsm/*/lib/softhsm/libsofthsm2.*"} {
+		if m, _ := filepath.Glob(pat); len(m) > 0 {
+			candidates = append(candidates, m...)
+		}
+	}
+	for _, p := range candidates {
+		if strings.HasSuffix(p, ".a") {
+			continue
+		}
 		if _, err := os.Stat(p); err == nil {
 			return p
 		}
