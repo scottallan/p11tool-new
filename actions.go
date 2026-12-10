@@ -154,7 +154,7 @@ func labelAttr(label string) []*pkcs11.Attribute {
 }
 
 func runList(o *options, out io.Writer) error {
-	p11w.ListObjects([]*pkcs11.Attribute{}, o.maxObjects)
+	p11w.ListObjects(out, []*pkcs11.Attribute{}, o.maxObjects)
 	return nil
 }
 
@@ -243,7 +243,7 @@ func runGenerateAndImport(o *options, out io.Writer) error {
 }
 
 func runSignHMAC384(o *options, out io.Writer) error {
-	p11w.ListObjects(labelAttr(o.keyLabel), o.maxObjects)
+	p11w.ListObjects(out, labelAttr(o.keyLabel), o.maxObjects)
 	obj, err := findOne(labelAttr(o.keyLabel), "key with label "+o.keyLabel)
 	if err != nil {
 		return err
@@ -325,7 +325,7 @@ func runWrap(wrapType string, o *options, out io.Writer) error {
 }
 
 func runTestAESGCM(o *options, out io.Writer) error {
-	p11w.ListObjects(labelAttr(o.keyLabel), o.maxObjects)
+	p11w.ListObjects(out, labelAttr(o.keyLabel), o.maxObjects)
 	obj, err := findOne(labelAttr(o.keyLabel), "key with label "+o.keyLabel)
 	if err != nil {
 		return err
@@ -359,7 +359,7 @@ func runGenerateSecret(o *options, out io.Writer) error {
 		return err
 	}
 	fmt.Fprintf(out, "Successfully tested CKM_SHA384_HMAC on key with label: %s \n HMAC %x\n", o.keyLabel, hmac)
-	p11w.ListObjects([]*pkcs11.Attribute{}, o.maxObjects)
+	p11w.ListObjects(out, []*pkcs11.Attribute{}, o.maxObjects)
 	return nil
 }
 
@@ -370,7 +370,7 @@ func runGenerateAES(o *options, out io.Writer) error {
 	if _, err := p11w.CreateSymKey(o.keyLabel, o.keyLen, o.keyType); err != nil {
 		return err
 	}
-	p11w.ListObjects([]*pkcs11.Attribute{}, o.maxObjects)
+	p11w.ListObjects(out, []*pkcs11.Attribute{}, o.maxObjects)
 	return nil
 }
 
