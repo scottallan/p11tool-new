@@ -234,6 +234,10 @@ p11tool-new --action generate -keyType RSA -keyLen 2048 -keyLabel <KeyLabel> -sl
 
 ```
 
+### Deprecated legacy mechanisms
+
+DES3 key generation, wrap and unwrap (`generate-des`, `wrap-des3`, `unwrap-des3`, legacy `-action generateDES`, `wrapKeyWithDES3`, `unwrapASYMWithDES3`) use `CKM_DES3_KEY_GEN` / `CKM_DES3_CBC_PAD`, which are deprecated. They still run exactly as before, but print a one-time deprecation warning to **stderr**. Use `generate-aes` / `wrap-aes` instead. Pass `-allowLegacy` to acknowledge the legacy use and silence the warning; the flag never gates execution. SKI output is SHA-256 only; the SHA-1 value computed internally is not user-visible.
+
 ### Create a DES Wrapping KEy
 
 ```text
