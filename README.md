@@ -5,15 +5,10 @@
 ### Building Tool
 
 ```
-p11tool requires go 1.13
+p11tool requires Go 1.24 or later (module-based build), a C compiler and
+cgo enabled (CGO_ENABLED=1) because it links against miekg/pkcs11.
+No GOPATH is needed.
 
-go get github.com/scottallan/p11tool-new
-
-# OR
-
-cd $GOPATH
-mkdir -p src/github.com/scottallan
-cd src/github.com/scottallan
 git clone https://github.com/scottallan/p11tool-new.git
 cd p11tool-new
 go build -o p11tool-new

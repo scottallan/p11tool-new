@@ -4,14 +4,13 @@ import (
 	"encoding/hex" //"encoding/json"
 	"flag"
 	"fmt"
-	"io/ioutil"
 	"math"
 	"os"
 	"strings" //"github.com/cloudflare/cfssl/csr"
 	//"github.com/cloudflare/cfssl/log"
 	"github.com/miekg/pkcs11"
 	pw "github.com/scottallan/p11tool-new/pkcs11wrapper"
-	"golang.org/x/crypto/ssh/terminal"
+	"golang.org/x/term"
 	"os/signal"
 	"syscall"
 	"time"
@@ -43,8 +42,8 @@ func exitWhenError(err error) {
 }
 
 type termInfo struct {
-	termState *terminal.State
-	curState  *terminal.State
+	termState *term.State
+	curState  *term.State
 }
 
 // search comma-separated list of paths for pkcs11 lib
@@ -79,7 +78,7 @@ func (t *termInfo) askForPin(less bool) (slotPin string, err error) {
 		}
 	}
 	fmt.Printf("\nEnter Token Password (Pin):")
-	bytePassword, err := terminal.ReadPassword(int(syscall.Stdin))
+	bytePassword, err := term.ReadPassword(int(syscall.Stdin))
 
 	if err != nil {
 		fmt.Println("Error Getting PIN from Terminal", err)
@@ -154,13 +153,13 @@ func main() {
 	var err error
 	//Neet to Get State of the Existing Terminal
 	termState := termInfo{}
-	tState, err := terminal.GetState(int(syscall.Stdin))
+	tState, err := term.GetState(int(syscall.Stdin))
 	termState.termState = tState
 	go func() {
 		sig := <-gracefulStop
 		var err error
 		fmt.Printf("\n**********caught signal: %+v  EXITING\n", sig)
-		cState, err := terminal.GetState(int(syscall.Stdin))
+		cState, err := term.GetState(int(syscall.Stdin))
 		if err != nil {
 			panic(err)
 		}
@@ -170,7 +169,7 @@ func main() {
 			panic(err)
 		} else {
 			fmt.Printf("Terminal State Changed!\n[Current State: %v]\n[Original State :%v] Reverting before Exiting\n", *termState.curState, *termState.termState)
-			err = terminal.Restore(int(syscall.Stdin), termState.termState)
+			err = term.Restore(int(syscall.Stdin), termState.termState)
 			panic(err)
 		}
 	}()
@@ -336,7 +335,7 @@ func main() {
 			}
 			defer outFile.Close()
 			fmt.Printf("writing csr to %s\n", *outF)
-			err = ioutil.WriteFile(*outF, csr, 0644)
+			err = os.WriteFile(*outF, csr, 0644)
 			if err != nil {
 				return
 			}
@@ -422,10 +421,10 @@ func main() {
 			fmt.Printf("writing key to %s\n", *outF)
 			if *noDec {
 				fmt.Printf("writing encrypted\n?")
-				err = ioutil.WriteFile(*outF, wrappedKey, 0644)
+				err = os.WriteFile(*outF, wrappedKey, 0644)
 			} else {
 				fmt.Printf("writing decrypted\n")
-				err = ioutil.WriteFile(*outF, decryptedKey, 0644)
+				err = os.WriteFile(*outF, decryptedKey, 0644)
 			}
 
 			if err != nil {
@@ -460,10 +459,10 @@ func main() {
 			fmt.Printf("writing key to %s\n", *outF)
 			if *noDec {
 				fmt.Printf("writing encrypted\n?")
-				err = ioutil.WriteFile(*outF, wrappedKey, 0644)
+				err = os.WriteFile(*outF, wrappedKey, 0644)
 			} else {
 				fmt.Printf("writing decrypted\n")
-				err = ioutil.WriteFile(*outF, decryptedKey, 0644)
+				err = os.WriteFile(*outF, decryptedKey, 0644)
 			}
 
 			if err != nil {

@@ -18,7 +18,6 @@ import (
 	"fmt"
 	"github.com/scottallan/crypto/pkcs12" //"golang.org/x/crypto/pbkdf2"
 	"github.com/youmark/pkcs8"
-	"io/ioutil"
 	"math/big"
 	"os"
 )
@@ -120,7 +119,7 @@ func (csp *impl) verifyECDSA(k ecdsaPublicKey, signature, digest []byte, opts bc
 // SKI returns the subject key identifier of this key.
 
 func (k *EcdsaKey) GetCSRInfo(jsonFile string) CSRInfo {
-	raw, err := ioutil.ReadFile(jsonFile)
+	raw, err := os.ReadFile(jsonFile)
 	if err != nil {
 		fmt.Printf("err.Error() %s\n", jsonFile)
 	}
@@ -203,7 +202,7 @@ func (k *EcdsaKey) ImportPubKeyFromPubKeyFile(file string) (err error) {
 
 func (k *EcdsaKey) ImportPubKeyFromCertFile(file string) (err error) {
 
-	certFile, err := ioutil.ReadFile(file)
+	certFile, err := os.ReadFile(file)
 	if err != nil {
 		return
 	}
@@ -239,7 +238,7 @@ func (k *EcdsaKey) ImportPubKeyFromBase64Cert(cert string) (err error) {
 }
 
 func (k *EcdsaKey) ImportPrivKeyFromP12(file string, password string) (err error) {
-	keyFile, err := ioutil.ReadFile(file)
+	keyFile, err := os.ReadFile(file)
 	if err != nil {
 		return
 	}
@@ -281,7 +280,7 @@ func (k *EcdsaKey) ImportPrivKeyFromP12(file string, password string) (err error
 
 func (k *EcdsaKey) ImportPrivKeyFromFile(file string) (err error) {
 
-	keyFile, err := ioutil.ReadFile(file)
+	keyFile, err := os.ReadFile(file)
 	if err != nil {
 		return
 	}
