@@ -37,6 +37,11 @@ func newFlagSet(o *options, name string) *flag.FlagSet {
 	fs.BoolVar(&o.less, "less", true, "Dont show password preamble")
 	fs.BoolVar(&o.byCKAID, "byCKAID", false, "when set we will assume keyLabel is a CKA_ID represented as a string")
 	fs.StringVar(&o.mechOver, "mechanismOverride", "", "Allow override of mechanism - only supported on certain operations [wrapKeyWithDES3, wrapKeyWithAES]")
+	fs.StringVar(&o.inFile, "inFile", "", "file whose bytes are the message to sign/verify (ML-DSA)")
+	fs.StringVar(&o.data, "data", "", "message to sign/verify given inline (ML-DSA); mutually exclusive with -inFile")
+	fs.StringVar(&o.sigFile, "sigFile", "", "file containing the ML-DSA signature to verify")
+	fs.StringVar(&o.ctFile, "ctFile", "", "file containing the ML-KEM ciphertext to decapsulate")
+	fs.StringVar(&o.secretFile, "secretFile", "", "destination file (mode 0600) for the ML-KEM shared secret")
 	fs.IntVar(&o.maxObjects, "maxObjectsToList", 50, "How many objects to print when listing")
 	fs.BoolVar(&o.allowLegacy, "allowLegacy", false, "Acknowledge use of deprecated legacy mechanisms (DES3, SHA-1) and silence the deprecation warning; legacy actions run either way")
 	return fs
@@ -147,6 +152,11 @@ func executeAction(def *actionDef, o *options, out io.Writer) (err error) {
 			err = fmt.Errorf("%s failed: internal error: %v", def.action, r)
 		}
 	}()
+	if def.prepare != nil {
+		if err = def.prepare(o); err != nil {
+			return fmt.Errorf("%s failed: %w", def.action, err)
+		}
+	}
 	if def.needHSM {
 		err = withHSM(o, func() error { return def.run(o, out) })
 	} else {

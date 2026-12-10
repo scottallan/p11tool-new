@@ -25,7 +25,8 @@ func run(t *testing.T, args ...string) (code int, stdout, stderr string) {
 func TestEveryActionHasSubcommandAndLegacyRoutesToSameHandler(t *testing.T) {
 	want := []string{"list", "import", "generate", "generateAndImport", "generateSecret", "generateAES", "generateDES",
 		"wrapKeyWithDES3", "wrapKeyWithAES", "unwrapASYMWithDES3", "getSKI", "getSkiFromCert", "getSkiFromB64Cert",
-		"SignHMAC384", "TestAESGCM", "generateCSR", "importCert", "deleteObj", "testEc", "testRsa"}
+		"SignHMAC384", "TestAESGCM", "generateCSR", "importCert", "deleteObj", "testEc", "testRsa",
+		"SignMLDSA", "VerifyMLDSA", "EncapsMLKEM", "DecapsMLKEM"}
 	if len(actionDefs) != len(want) {
 		t.Fatalf("expected %d actions, have %d", len(want), len(actionDefs))
 	}

@@ -47,6 +47,10 @@ HSM commands share `--lib` (default: search common SoftHSM2 paths), `--slot` (de
 | `getSKI` | `ski` | SKI (no HSM) |
 | `getSkiFromCert` | `ski-cert` | SKI (no HSM) |
 | `getSkiFromB64Cert` | `ski-b64cert` | SKI (no HSM) |
+| `SignMLDSA` | `sign-mldsa` | PQC Sign / KEM |
+| `VerifyMLDSA` | `verify-mldsa` | PQC Sign / KEM |
+| `EncapsMLKEM` | `encaps-mlkem` | PQC Sign / KEM |
+| `DecapsMLKEM` | `decaps-mlkem` | PQC Sign / KEM |
 | `SignHMAC384` | `sign-hmac384` | Developer |
 | `TestAESGCM` | `test-aesgcm` | Developer |
 | `testEc` | `test-ec` | Developer |
@@ -100,6 +104,21 @@ Uses standard `CKM_ML_KEM_KEY_PAIR_GEN` / `CKM_ML_DSA_KEY_PAIR_GEN` and `CKA_PAR
 ```
 The public and private key share the same `CKA_ID` and `CKA_LABEL` (the `-keyLabel` value, default `tmpkey`) and are persistent token objects.
 `list` adds a `CKA_PARAMETER_SET` column when PQC keys are present (`UNKNOWN` if the token does not report a known value); output is unchanged otherwise.
+
+### PQC Sign / Verify and Encapsulate / Decapsulate (ML-DSA / ML-KEM)
+Operate on existing keys (see generation above) using standard PKCS#11 v3.2 `CKM_ML_DSA` (pure ML-DSA, no context string; HashML-DSA is not supported)
+and `CKM_ML_KEM` (`C_EncapsulateKey` / `C_DecapsulateKey`, resolved via `C_GetInterface`). The key is selected by `-keyLabel` (or `-byCKAID`); the
+public/private key sharing that label is chosen by object class and key family. The parameter set comes from the key.
+```
+./p11tool-new sign-mldsa   -keyLabel mydsa -inFile msg.bin -outFile msg.sig -slot slot -pin 1234 -lib /path/to/lib.so
+./p11tool-new verify-mldsa -keyLabel mydsa -data "hello" -sigFile msg.sig -slot slot -pin 1234 -lib /path/to/lib.so
+./p11tool-new encaps-mlkem -keyLabel mykem -outFile ct.bin -secretFile secret.bin -slot slot -pin 1234 -lib /path/to/lib.so
+./p11tool-new decaps-mlkem -keyLabel mykem -ctFile ct.bin -secretFile secret2.bin -slot slot -pin 1234 -lib /path/to/lib.so
+```
+- `-inFile` / `-data` are mutually exclusive; an empty message is rejected.
+- `verify-mldsa` prints `ML-DSA signature VERIFIED` and exits 0; an invalid signature exits 1 with `signature is invalid`, distinct from operational errors.
+- The shared secret is only ever written to `-secretFile` (mode `0600`), never printed. `-secretFile` must differ from `-outFile`. The temporary session key carrying the secret is destroyed.
+- ML-KEM decapsulation uses implicit rejection: a tampered ciphertext may succeed with a different secret.
 
 ### Generating CSR & Importing Signed Cert (EC ONLY)
 Generate CSR for new keys

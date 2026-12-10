@@ -34,6 +34,13 @@ type options struct {
 	mechOver     string
 	maxObjects   int
 	allowLegacy  bool
+	inFile       string
+	data         string
+	sigFile      string
+	ctFile       string
+	secretFile   string
+
+	in *pqcInput // inputs read by the prepare step
 }
 
 type handler func(o *options, out io.Writer) error
@@ -44,9 +51,10 @@ type actionDef struct {
 	group   string
 	short   string
 	needHSM bool
-	flags   []string // action-specific flags (connection flags are added for HSM actions)
-	keyType string   // subcommand-form default for keyType ("" = EC)
-	legacy  string   // deprecated mechanism this action uses ("" = none)
+	flags   []string               // action-specific flags (connection flags are added for HSM actions)
+	keyType string                 // subcommand-form default for keyType ("" = EC)
+	legacy  string                 // deprecated mechanism this action uses ("" = none)
+	prepare func(o *options) error // validates flags and reads input files before any token access
 	run     handler
 }
 
@@ -56,6 +64,7 @@ const (
 	groupCerts   = "certs"
 	groupWrap    = "wrap"
 	groupSKI     = "ski"
+	groupPQC     = "pqc"
 	groupDev     = "dev"
 )
 
@@ -64,6 +73,7 @@ var groupTitles = []struct{ id, title string }{
 	{groupKeys, "Key Commands:"},
 	{groupCerts, "Certificate Commands:"},
 	{groupWrap, "Key Wrapping Commands:"},
+	{groupPQC, "PQC Sign / KEM Commands:"},
 	{groupSKI, "SKI Commands (no HSM required):"},
 	{groupDev, "Developer / Test Commands:"},
 }
@@ -112,6 +122,15 @@ var actionDefs = []actionDef{
 		flags: []string{"keyFile"}, run: runGetSkiFromCert},
 	{action: "getSkiFromB64Cert", command: "ski-b64cert", group: groupSKI, short: "Compute the SKI from a base64 certificate",
 		flags: []string{"keyFile"}, run: runGetSkiFromB64Cert},
+
+	{action: "SignMLDSA", command: "sign-mldsa", group: groupPQC, short: "Sign a message with an ML-DSA private key (signature to -outFile)", needHSM: true,
+		flags: []string{"keyLabel", "byCKAID", "inFile", "data", "outFile"}, prepare: prepareSignMLDSA, run: runSignMLDSA},
+	{action: "VerifyMLDSA", command: "verify-mldsa", group: groupPQC, short: "Verify an ML-DSA signature with an ML-DSA public key", needHSM: true,
+		flags: []string{"keyLabel", "byCKAID", "inFile", "data", "sigFile"}, prepare: prepareVerifyMLDSA, run: runVerifyMLDSA},
+	{action: "EncapsMLKEM", command: "encaps-mlkem", group: groupPQC, short: "Encapsulate to an ML-KEM public key (ciphertext to -outFile, secret to -secretFile)", needHSM: true,
+		flags: []string{"keyLabel", "byCKAID", "outFile", "secretFile"}, prepare: prepareEncapsMLKEM, run: runEncapsMLKEM},
+	{action: "DecapsMLKEM", command: "decaps-mlkem", group: groupPQC, short: "Decapsulate an ML-KEM ciphertext with an ML-KEM private key (secret to -secretFile)", needHSM: true,
+		flags: []string{"keyLabel", "byCKAID", "ctFile", "secretFile"}, prepare: prepareDecapsMLKEM, run: runDecapsMLKEM},
 
 	{action: "SignHMAC384", command: "sign-hmac384", group: groupDev, short: "Sign a test message with an HMAC-SHA384 key", needHSM: true,
 		flags: []string{"keyLabel", "maxObjectsToList"}, run: runSignHMAC384},
