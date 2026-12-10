@@ -156,6 +156,42 @@ The CI workflow `.github/workflows/softhsm2-regression.yml` runs a matrix with t
 - `classical`: SoftHSM2, `go build`, `go vet`, staticcheck, and `go test ./pkcs11wrapper/...`.
 - `pqc`: openCryptoki soft token built from a pinned ref by `scripts/setup-opencryptoki.sh`, then `scripts/preflight-pqc.sh` (fails naming any missing mechanism), then the end-to-end suite in `e2e/`.
 
+#### Installing the test harnesses locally
+
+**SoftHSM2 (classical lane).** The classical tests drive a real PKCS#11 token, so they need the
+SoftHSM2 library plus the `softhsm2-util` CLI on your `PATH`:
+
+| Platform | Install |
+| --- | --- |
+| Debian / Ubuntu | `sudo apt-get install -y softhsm2` |
+| Fedora / RHEL | `sudo dnf install -y softhsm` |
+| Arch | `sudo pacman -S softhsm2` |
+| macOS (Homebrew) | `brew install softhsm` |
+
+You do **not** need to create a token by hand: the tests provision their own throwaway token (the
+`newToken` helper runs `softhsm2-util --init-token --free` into a per-test temp directory and points
+`SOFTHSM2_CONF` at it), so installing the library is enough. The library is auto-discovered on the
+usual paths; if yours lives elsewhere, set `SOFTHSM2_LIB=/path/to/libsofthsm2.so`. Then:
+
+```
+SOFTHSM2_REQUIRED=1 go test -count=1 -v ./pkcs11wrapper/...   # token-backed regression tests
+go test -count=1 -v . ./e2e/...                              # CLI + classical e2e
+```
+
+Without SoftHSM2 installed the token-backed tests **skip** rather than fail; setting
+`SOFTHSM2_REQUIRED=1` turns a missing token into a failure (this is what CI uses, so a broken
+toolchain cannot pass silently). To init a token by hand for ad-hoc CLI use (not needed for the
+tests):
+
+```
+softhsm2-util --init-token --free --label ForFabric --so-pin 123456 --pin 1234
+./p11tool-new list --lib "$(find /usr/lib* -name libsofthsm2.so 2>/dev/null | head -1)" --slot ForFabric --pin 1234
+```
+
+**openCryptoki / SoftHSMv3 (PQC lane).** SoftHSM2 cannot do PQC (no ML-KEM / ML-DSA). The
+PQC-capable token is built by `scripts/setup-opencryptoki.sh` — see "Run the PQC suite locally"
+just below.
+
 Run the PQC suite locally:
 ```
 scripts/setup-opencryptoki.sh --backend opencryptoki   # or --backend softhsmv3
