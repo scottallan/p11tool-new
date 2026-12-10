@@ -99,7 +99,7 @@ func TestSoftHSMLoginAndEmptyList(t *testing.T) {
 	if len(objs) != 0 {
 		t.Fatalf("expected empty token, got %d objects", len(objs))
 	}
-	w.ListObjects([]*pkcs11.Attribute{}, 10)
+	w.ListObjects(os.Stdout, []*pkcs11.Attribute{}, 10)
 }
 
 func TestSoftHSMGenerateRSAAndDelete(t *testing.T) {

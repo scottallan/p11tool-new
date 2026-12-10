@@ -397,13 +397,13 @@ func (p11w *Pkcs11Wrapper) DeleteObj(objClass string, keyLabel string) (err erro
 }
 
 // List content of slot
-func (p11w *Pkcs11Wrapper) ListObjects(template []*pkcs11.Attribute, max int) {
+func (p11w *Pkcs11Wrapper) ListObjects(out io.Writer, template []*pkcs11.Attribute, max int) {
 
 	// do an object search
 	objects, _, err := p11w.FindObjects(template, max)
 
 	if err != nil {
-		fmt.Println("Could not find any objects:", err)
+		fmt.Fprintln(out, "Could not find any objects:", err)
 	} else {
 
 		var rows [][]string
@@ -516,7 +516,7 @@ func (p11w *Pkcs11Wrapper) ListObjects(template []*pkcs11.Attribute, max int) {
 		}
 
 		// prepare table headers; the parameter set column only appears when PQC keys are listed
-		table := tablewriter.NewWriter(os.Stdout)
+		table := tablewriter.NewWriter(out)
 		header := []string{"COUNT", "CKA_CLASS", "CKA_LABEL", "CKA_ID", "CKA_KEY_TYPE", "CKA_KEY_LEN", "CKA_SUBJECT", "CKA_ISSUER"}
 		if anyPQC {
 			header = append(header, "CKA_PARAMETER_SET")
