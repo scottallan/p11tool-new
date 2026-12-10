@@ -19,8 +19,8 @@ import (
 	utils "github.com/hyperledger/fabric-lib-go/bccsp/utils"
 	pkcs11 "github.com/miekg/pkcs11"
 	"github.com/olekukonko/tablewriter"
+	"github.com/olekukonko/tablewriter/tw"
 	"io"
-	"io/ioutil"
 	"math/big"
 	"net"
 	"net/mail"
@@ -406,8 +406,8 @@ func (p11w *Pkcs11Wrapper) ListObjects(template []*pkcs11.Attribute, max int) {
 
 		// prepare table headers
 		table := tablewriter.NewWriter(os.Stdout)
-		table.SetHeader([]string{"COUNT", "CKA_CLASS", "CKA_LABEL", "CKA_ID", "CKA_KEY_TYPE", "CKA_KEY_LEN", "CKA_SUBJECT", "CKA_ISSUER"})
-		table.SetCaption(true, fmt.Sprintf("Total objects found (max %d): %d", max, len(objects)))
+		table.Header([]string{"COUNT", "CKA_CLASS", "CKA_LABEL", "CKA_ID", "CKA_KEY_TYPE", "CKA_KEY_LEN", "CKA_SUBJECT", "CKA_ISSUER"})
+		table.Caption(tw.Caption{Text: fmt.Sprintf("Total objects found (max %d): %d", max, len(objects))})
 
 		// populate table data
 		for i, k := range objects {
@@ -485,7 +485,7 @@ func (p11w *Pkcs11Wrapper) ListObjects(template []*pkcs11.Attribute, max int) {
 			// CKA_VALUE_LEN returns an 8 byte slice, lets convert that into a uint64 (8x8 bits)
 			keyLength, _ := binary.Uvarint(ckaValueLen[0].Value[0:8])
 			if CaseInsensitiveContains(os.Getenv("SECURITY_P11TOOL_DEBUG"), "TRUE") {
-				table.Append(
+				if err := table.Append(
 					[]string{
 						fmt.Sprintf("%03d", i+1),
 						DecodeCKACLASS(al[2].Value[0]),
@@ -496,9 +496,11 @@ func (p11w *Pkcs11Wrapper) ListObjects(template []*pkcs11.Attribute, max int) {
 						fmt.Sprintf("%c", ckaSubject[0].Value),
 						fmt.Sprintf("%c", ckaIssuer[0].Value),
 					},
-				)
+				); err != nil {
+					fmt.Println("Error adding table row:", err)
+				}
 			} else {
-				table.Append(
+				if err := table.Append(
 					[]string{
 						fmt.Sprintf("%03d", i+1),
 						DecodeCKACLASS(al[2].Value[0]),
@@ -509,12 +511,16 @@ func (p11w *Pkcs11Wrapper) ListObjects(template []*pkcs11.Attribute, max int) {
 						fmt.Sprint(""),
 						fmt.Sprint(""),
 					},
-				)
+				); err != nil {
+					fmt.Println("Error adding table row:", err)
+				}
 			}
 		}
 
 		// render table
-		table.Render()
+		if err := table.Render(); err != nil {
+			fmt.Println("Error rendering table:", err)
+		}
 
 	}
 }
@@ -580,7 +586,7 @@ var (
 
 func GetCert(certFile string) (cert []*x509.Certificate) {
 
-	raw, err := ioutil.ReadFile(certFile)
+	raw, err := os.ReadFile(certFile)
 	if err != nil {
 		fmt.Printf("err.Error() %s\n", certFile)
 	}

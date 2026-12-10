@@ -1,0 +1,83 @@
+# Staticcheck follow-up feature requests (spec 002)
+
+Run with staticcheck 2025.1.1 (default checks, no staticcheck.conf) on Go 1.25.
+Latest staticcheck (2026.x) requires Go >= 1.26. All findings below pre-date
+feature 002 and were deferred (no `//lint:ignore` added). Each group is a
+separate follow-up feature request: "Fix staticcheck <ID> findings".
+
+Summary by check: SA4006 (unused assigned values), SA1019 (deprecated
+elliptic.Marshal/Unmarshal -> crypto/ecdh), U1000 (unused code),
+ST1005 (error string style), S-series simplifications, ST1017.
+
+## Full findings
+
+```
+main.go:88:2: this value of bytePassword is never used (SA4006)
+main.go:156:2: this value of err is never used (SA4006)
+main.go:413:4: this value of err is never used (SA4006)
+main.go:451:4: this value of err is never used (SA4006)
+main.go:568:3: this value of err is never used (SA4006)
+pkcs11wrapper/ecdsa.go:34:2: field curveOid is unused (U1000)
+pkcs11wrapper/ecdsa.go:36:2: field exportable is unused (U1000)
+pkcs11wrapper/ecdsa.go:78:2: var oidPublicKeyRSA is unused (U1000)
+pkcs11wrapper/ecdsa.go:79:2: var oidPublicKeyDSA is unused (U1000)
+pkcs11wrapper/ecdsa.go:152:9: elliptic.Marshal has been deprecated since Go 1.21: for ECDH, use the crypto/ecdh package. This function returns an encoding equivalent to that of PublicKey.Bytes in crypto/ecdh.  (SA1019)
+pkcs11wrapper/ecdsa.go:162:2: redundant return statement (S1023)
+pkcs11wrapper/ecdsa.go:172:15: error strings should not be capitalized (ST1005)
+pkcs11wrapper/ecdsa.go:323:10: error strings should not be capitalized (ST1005)
+pkcs11wrapper/ecdsa.go:364:9: error strings should not be capitalized (ST1005)
+pkcs11wrapper/impl.go:58:6: type impl is unused (U1000)
+pkcs11wrapper/pkcs11.go:341:9: should use fmt.Errorf(...) instead of errors.New(fmt.Sprintf(...)) (S1028)
+pkcs11wrapper/pkcs11.go:461:5: this value of err is never used (SA4006)
+pkcs11wrapper/pkcs11.go:492:7: the argument's underlying type is a slice of bytes, should use a simple conversion instead of fmt.Sprintf (S1025)
+pkcs11wrapper/pkcs11.go:507:7: the argument's underlying type is a slice of bytes, should use a simple conversion instead of fmt.Sprintf (S1025)
+pkcs11wrapper/pkcs11.go:511:7: unnecessary use of fmt.Sprint (S1039)
+pkcs11wrapper/pkcs11.go:512:7: unnecessary use of fmt.Sprint (S1039)
+pkcs11wrapper/pkcs11.go:582:2: var oidCertTypeX509Certificate is unused (U1000)
+pkcs11wrapper/pkcs11.go:583:2: var oidPKCS8ShroundedKeyBag is unused (U1000)
+pkcs11wrapper/pkcs11.go:584:2: var oidCertBag is unused (U1000)
+pkcs11wrapper/pkcs11.go:611:2: should replace loop with cert = append(cert, trustedCerts...) (S1011)
+pkcs11wrapper/pkcs11.go:699:10: elliptic.Marshal has been deprecated since Go 1.21: for ECDH, use the crypto/ecdh package. This function returns an encoding equivalent to that of PublicKey.Bytes in crypto/ecdh.  (SA1019)
+pkcs11wrapper/pkcs11.go:1067:2: this value of err is never used (SA4006)
+pkcs11wrapper/pkcs11.go:1145:10: elliptic.Marshal has been deprecated since Go 1.21: for ECDH, use the crypto/ecdh package. This function returns an encoding equivalent to that of PublicKey.Bytes in crypto/ecdh.  (SA1019)
+pkcs11wrapper/pkcs11.go:1276:8: error strings should not be capitalized (ST1005)
+pkcs11wrapper/pkcs11.go:1294:9: error strings should not be capitalized (ST1005)
+pkcs11wrapper/pkcs11.go:1312:9: error strings should not be capitalized (ST1005)
+pkcs11wrapper/pkcs11.go:1312:9: error strings should not end with punctuation or newlines (ST1005)
+pkcs11wrapper/pkcs11.go:1389:20: error strings should not end with punctuation or newlines (ST1005)
+pkcs11wrapper/pkcs11.go:1397:8: don't use Yoda conditions (ST1017)
+pkcs11wrapper/pkcs11.go:1434:15: error strings should not be capitalized (ST1005)
+pkcs11wrapper/pkcs11.go:1469:15: error strings should not end with punctuation or newlines (ST1005)
+pkcs11wrapper/pkcs11.go:1486:15: error strings should not end with punctuation or newlines (ST1005)
+pkcs11wrapper/pkcs11.go:1491:15: error strings should not end with punctuation or newlines (ST1005)
+pkcs11wrapper/pkcs11.go:1496:15: error strings should not be capitalized (ST1005)
+pkcs11wrapper/pkcs11.go:1498:10: elliptic.Unmarshal has been deprecated since Go 1.21: for ECDH, use the crypto/ecdh package. This function accepts an encoding equivalent to that of the NewPublicKey methods in crypto/ecdh.  (SA1019)
+pkcs11wrapper/pkcs11.go:1500:15: error strings should not be capitalized (ST1005)
+pkcs11wrapper/pkcs11.go:1572:10: error strings should not end with punctuation or newlines (ST1005)
+pkcs11wrapper/pkcs11.go:1581:5: should omit comparison to bool constant, can be simplified to keyType (S1002)
+pkcs11wrapper/pkcs11.go:1613:20: error strings should not be capitalized (ST1005)
+pkcs11wrapper/pkcs11.go:1613:20: error strings should not end with punctuation or newlines (ST1005)
+pkcs11wrapper/pkcs11.go:1618:20: error strings should not be capitalized (ST1005)
+pkcs11wrapper/pkcs11.go:1618:20: error strings should not end with punctuation or newlines (ST1005)
+pkcs11wrapper/pkcs11.go:1625:20: error strings should not end with punctuation or newlines (ST1005)
+pkcs11wrapper/pkcs11.go:1653:15: error strings should not be capitalized (ST1005)
+pkcs11wrapper/pkcs11.go:1653:15: error strings should not end with punctuation or newlines (ST1005)
+pkcs11wrapper/pkcs11.go:1656:15: error strings should not be capitalized (ST1005)
+pkcs11wrapper/pkcs11.go:1656:15: error strings should not end with punctuation or newlines (ST1005)
+pkcs11wrapper/pkcs11.go:1660:9: assigning the result of this type assertion to a variable (switch k := k.(type)) could eliminate type assertions in switch cases (S1034)
+	pkcs11wrapper/pkcs11.go:1662:26: could eliminate this type assertion
+pkcs11wrapper/pkcs11.go:1844:20: error strings should not be capitalized (ST1005)
+pkcs11wrapper/pkcs11.go:1846:10: elliptic.Unmarshal has been deprecated since Go 1.21: for ECDH, use the crypto/ecdh package. This function accepts an encoding equivalent to that of the NewPublicKey methods in crypto/ecdh.  (SA1019)
+pkcs11wrapper/pkcs11.go:1848:20: error strings should not be capitalized (ST1005)
+pkcs11wrapper/pkcs11.go:1858:20: error strings should not be capitalized (ST1005)
+pkcs11wrapper/pkcs11.go:1867:15: error strings should not end with punctuation or newlines (ST1005)
+pkcs11wrapper/pkcs11.go:1879:15: error strings should not end with punctuation or newlines (ST1005)
+pkcs11wrapper/pkcs11.go:1884:15: error strings should not end with punctuation or newlines (ST1005)
+pkcs11wrapper/pkcs11.go:1889:15: error strings should not end with punctuation or newlines (ST1005)
+pkcs11wrapper/pkcs11.go:1929:15: error strings should not be capitalized (ST1005)
+pkcs11wrapper/pkcs11.go:1929:15: error strings should not end with punctuation or newlines (ST1005)
+pkcs11wrapper/pkcs11.go:1972:2: redundant return statement (S1023)
+pkcs11wrapper/pkcs11.go:1995:2: redundant return statement (S1023)
+pkcs11wrapper/rsa.go:32:7: error strings should not end with punctuation or newlines (ST1005)
+pkcs11wrapper/rsa.go:47:2: redundant return statement (S1023)
+```

@@ -11,7 +11,7 @@ import (
 	"encoding/hex"
 	"encoding/pem"
 	"fmt"
-	"io/ioutil"
+	"os"
 )
 
 type RsaKey struct {
@@ -63,7 +63,7 @@ func (k *RsaKey) Generate(bits int) (err error) {
 
 func (k *RsaKey) ImportPrivKeyFromFile(file string) (err error) {
 
-	keyFile, err := ioutil.ReadFile(file)
+	keyFile, err := os.ReadFile(file)
 	if err != nil {
 		return
 	}
