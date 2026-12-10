@@ -177,6 +177,8 @@ func init() {
 		pkcs11.CKK_SHA256_HMAC:    "CKK_SHA256_HMAC",
 		pkcs11.CKK_SHA384_HMAC:    "CKK_SHA384_HMAC",
 		pkcs11.CKK_SHA512_HMAC:    "CKK_SHA512_HMAC",
+		byte(CKK_ML_KEM):          "CKK_ML_KEM",
+		byte(CKK_ML_DSA):          "CKK_ML_DSA",
 		255:                       "CERTIFICATE",
 	}
 
