@@ -50,7 +50,7 @@ curl -sS -X POST "$WEFTRA_URL/api/projects" \
     "repo_url": "git@github.com:scottallan/p11tool-new.git",
     "default_branch": "master",
     "autonomy_mode": "po_approval",
-    "po_email": "scott@redshoehomes.com",
+    "po_email": "you@example.com",
     "runtime_image": "fa-runtime-go:latest",
     "setup_command": "go mod download",
     "test_command": "go build ./... && go vet ./...",
@@ -181,7 +181,7 @@ dependency order (feature 1 first).
 curl -sS -X POST "$WEFTRA_URL/api/features/<FEATURE_ID>/approve" \
   -H "Authorization: Bearer $WEFTRA_ADMIN_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"approved_by": "scott@redshoehomes.com"}'
+  -d '{"approved_by": "you@example.com"}'
 ```
 
 A submitter cannot approve their own feature (separation of duties), so approval uses the
