@@ -42,7 +42,24 @@ jobs:
         run: go test -count=1 -v ./pkcs11wrapper/...
       - name: Unit tests (no token)
         if: matrix.lane == 'classical'
-        run: go test -count=1 -v . ./e2e/...
+        # SoftHSM2's libsofthsm2.so keeps process-global state across C_Initialize/C_Finalize
+        # cycles (each `execute()` CLI call initialises + finalises the PKCS#11 context, and
+        # the token-backed tests each init their own SOFTHSM2_CONF token). Running every root
+        # test in ONE `go test` binary lets that global state leak between tests, so a later
+        # token test opens a stale/empty token and lists 0 objects. Isolate each test in its
+        # own process so every PKCS#11 session starts clean.
+        run: |
+          set -euo pipefail
+          softhsm2-util --version || true
+          for pkg in . ./e2e/...; do
+            names="$(go test -list '.*' "$pkg" 2>/dev/null | grep -E '^(Test|Example)' || true)"
+            [ -z "$names" ] && { echo "no tests in $pkg"; continue; }
+            while IFS= read -r fn; do
+              echo "::group::$pkg $fn"
+              go test -count=1 -v -run "^${fn}\$" "$pkg"
+              echo "::endgroup::"
+            done <<< "$names"
+          done
       - name: Set up PQC token (openCryptoki)
         if: matrix.lane == 'pqc'
         run: scripts/setup-opencryptoki.sh --backend opencryptoki
