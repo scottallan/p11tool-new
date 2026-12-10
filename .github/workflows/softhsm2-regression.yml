@@ -4,19 +4,61 @@ on:
   pull_request:
 jobs:
   test:
+    name: ${{ matrix.lane }}
     runs-on: ubuntu-latest
+    # The pqc lane is not a required check yet; see README "Promoting the PQC lane to required".
+    # continue-on-error keeps a pqc failure from failing the workflow, while the classical lane
+    # is never masked: its job result is independent.
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: classical
+            token: softhsm2
+            experimental: false
+          - lane: pqc
+            token: opencryptoki
+            experimental: true
+    env:
+      CGO_ENABLED: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
       - name: Install SoftHSM2
+        if: matrix.lane == 'classical'
         run: sudo apt-get update && sudo apt-get install -y softhsm2 gcc
       - name: Build and vet
         run: go build ./... && go vet ./...
       - name: Staticcheck
+        if: matrix.lane == 'classical'
         run: go install honnef.co/go/tools/cmd/staticcheck@2025.1.1 && staticcheck ./... || echo "findings tracked in docs/staticcheck-followups.md"
       - name: Regression tests
+        if: matrix.lane == 'classical'
         env:
           SOFTHSM2_REQUIRED: "1"
         run: go test -count=1 -v ./pkcs11wrapper/...
+      - name: Unit tests (no token)
+        if: matrix.lane == 'classical'
+        run: go test -count=1 -v . ./e2e/...
+      - name: Set up PQC token (openCryptoki)
+        if: matrix.lane == 'pqc'
+        run: scripts/setup-opencryptoki.sh --backend opencryptoki
+      - name: PQC mechanism preflight
+        if: matrix.lane == 'pqc'
+        run: scripts/preflight-pqc.sh
+      - name: PQC end-to-end suite
+        if: matrix.lane == 'pqc'
+        env:
+          P11_PQC_E2E: "1"
+          P11_PQC_UNSUPPORTED: ${{ vars.P11_PQC_UNSUPPORTED }}
+        run: go test -count=1 -v ./e2e/... 2>&1 | tee pqc-e2e.log; exit "${PIPESTATUS[0]}"
+      - name: Upload PQC logs
+        if: always() && matrix.lane == 'pqc'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pqc-e2e-logs
+          path: pqc-e2e.log
+          if-no-files-found: ignore

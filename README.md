@@ -120,6 +120,56 @@ public/private key sharing that label is chosen by object class and key family. 
 - The shared secret is only ever written to `-secretFile` (mode `0600`), never printed. `-secretFile` must differ from `-outFile`. The temporary session key carrying the secret is destroyed.
 - ML-KEM decapsulation uses implicit rejection: a tampered ciphertext may succeed with a different secret.
 
+### Exit codes
+`0` success; `1` operation failure (including an invalid ML-DSA signature, reported as `signature is invalid`); `2` usage error (bad or conflicting flags). Errors are written to stderr.
+
+### Migrating from classical to post-quantum (ML-DSA / ML-KEM)
+
+PQC objects need a PKCS#11 v3.2 token that implements `CKM_ML_KEM_KEY_PAIR_GEN`, `CKM_ML_DSA_KEY_PAIR_GEN`, `CKM_ML_DSA` and `CKM_ML_KEM`. SoftHSM2 cannot do PQC. Run the preflight in the next section to check a token.
+
+| Classical use | PQC replacement | Tool actions |
+| --- | --- | --- |
+| RSA / ECDSA signing | ML-DSA | `generate -keyType ML-DSA-*`, `sign-mldsa`, `verify-mldsa` |
+| RSA key transport / ECDH key agreement | ML-KEM (key encapsulation) | `generate -keyType ML-KEM-*`, `encaps-mlkem`, `decaps-mlkem` |
+
+Parameter-set selection: `ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87` and `ML-KEM-512`, `ML-KEM-768`, `ML-KEM-1024` correspond to NIST security categories 2, 3 and 5 (DSA) and 1, 3 and 5 (KEM). `ML-DSA-65` and `ML-KEM-768` are common general-purpose choices; use the largest sets where long-term protection matters and the token supports them. Support for each set is token specific.
+
+Before (classical):
+```
+./p11tool-new generate -keyType EC -keyLabel oldkey -slot slot -pin 1234 -lib /path/to/lib.so
+```
+After (post-quantum):
+```
+./p11tool-new generate -keyType ML-DSA-65 -keyLabel newsign -slot slot -pin 1234 -lib /path/to/pqc.so
+./p11tool-new sign-mldsa   -keyLabel newsign -inFile msg.bin -outFile msg.sig -slot slot -pin 1234 -lib /path/to/pqc.so
+./p11tool-new verify-mldsa -keyLabel newsign -inFile msg.bin -sigFile msg.sig -slot slot -pin 1234 -lib /path/to/pqc.so
+./p11tool-new generate -keyType ML-KEM-768 -keyLabel newkem -slot slot -pin 1234 -lib /path/to/pqc.so
+./p11tool-new encaps-mlkem -keyLabel newkem -outFile ct.bin -secretFile secret.bin -slot slot -pin 1234 -lib /path/to/pqc.so
+./p11tool-new decaps-mlkem -keyLabel newkem -ctFile ct.bin -secretFile secret2.bin -slot slot -pin 1234 -lib /path/to/pqc.so
+```
+Limits that affect migration: there is no CSR or certificate support for PQC keys (the CSR and `import-cert` sections below are EC only); there is no HashML-DSA (pure ML-DSA only, no context string); and PQC keys cannot be imported, exported or wrapped with this tool. ML-KEM yields a shared secret, not an encrypted payload, so derive a symmetric key from it in your application.
+
+### Testing and CI
+
+The CI workflow `.github/workflows/softhsm2-regression.yml` runs a matrix with two lanes (both `CGO_ENABLED=1`, Go version from `go.mod`):
+
+- `classical`: SoftHSM2, `go build`, `go vet`, staticcheck, and `go test ./pkcs11wrapper/...`.
+- `pqc`: openCryptoki soft token built from a pinned ref by `scripts/setup-opencryptoki.sh`, then `scripts/preflight-pqc.sh` (fails naming any missing mechanism), then the end-to-end suite in `e2e/`.
+
+Run the PQC suite locally:
+```
+scripts/setup-opencryptoki.sh --backend opencryptoki   # or --backend softhsmv3
+source /tmp/p11-pqc.env
+P11_PQC_LIB="$P11_PQC_LIB" scripts/preflight-pqc.sh
+P11_PQC_E2E=1 go test -count=1 -v ./e2e/...
+```
+The suite reads `P11_PQC_LIB`, `P11_PQC_SLOT` and `P11_PQC_PIN`. Without `P11_PQC_E2E=1` every e2e test skips, so `go test ./...` passes on machines without a PQC token; with it set, a missing token is a failure. Parameter sets the token lacks must be listed explicitly in `P11_PQC_UNSUPPORTED` (for example `ML-KEM-512,ML-DSA-44`) and are then reported as named skips. The token version is set with `OPENCRYPTOKI_REF` (or `SOFTHSMV3_REF`) and logged by the setup script. SoftHSMv3 is used only when `--backend softhsmv3` is chosen explicitly; there is no silent fallback. The test PIN is a throwaway CI value.
+
+Run the classical suite with `SOFTHSM2_REQUIRED=1 go test ./pkcs11wrapper/...`.
+
+#### Promoting the PQC lane to required
+The `pqc` lane starts non-required (`continue-on-error`) while token setup stabilises. The job name `pqc` is stable so a branch-protection rule can reference it. Once the lane has been reliably green (for example, every run on the default branch and pull requests passes for several consecutive weeks with no token-setup flakes), remove `continue-on-error` for that lane (`experimental: false`) and add `pqc` to the required status checks.
+
 ### Generating CSR & Importing Signed Cert (EC ONLY)
 Generate CSR for new keys
 ```
