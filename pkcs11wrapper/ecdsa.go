@@ -122,7 +122,7 @@ func (csp *impl) verifyECDSA(k ecdsaPublicKey, signature, digest []byte, opts bc
 func (k *EcdsaKey) GetCSRInfo(jsonFile string) CSRInfo {
 	raw, err := ioutil.ReadFile(jsonFile)
 	if err != nil {
-		fmt.Println("err.Error() %s", jsonFile)
+		fmt.Printf("err.Error() %s\n", jsonFile)
 	}
 
 	var host CSRInfo

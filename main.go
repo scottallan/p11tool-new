@@ -104,7 +104,7 @@ func (t *termInfo) cleanupPin(slotPin string, p11Pin *string, less bool) {
 				}
 				time.Sleep(500 * time.Millisecond)
 				if i == 10 {
-					fmt.Println("1,000,000 writes complete... EXITING\n")
+					fmt.Print("1,000,000 writes complete... EXITING\n\n")
 				}
 			}
 		}
@@ -145,7 +145,7 @@ func main() {
 
 	maxObjectsToList := flag.Int("maxObjectsToList", 50, "Paramter to be used with -action list to specify how many objects to print")
 
-	var gracefulStop = make(chan os.Signal)
+	var gracefulStop = make(chan os.Signal, 2)
 	signal.Notify(gracefulStop, syscall.SIGTERM)
 	signal.Notify(gracefulStop, syscall.SIGINT)
 

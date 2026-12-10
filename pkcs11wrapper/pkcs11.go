@@ -582,7 +582,7 @@ func GetCert(certFile string) (cert []*x509.Certificate) {
 
 	raw, err := ioutil.ReadFile(certFile)
 	if err != nil {
-		fmt.Println("err.Error() %s", certFile)
+		fmt.Printf("err.Error() %s\n", certFile)
 	}
 	var trustedCerts []*x509.Certificate
 	p, rest := pem.Decode(raw)
@@ -1250,7 +1250,7 @@ func (p11w *Pkcs11Wrapper) WrapP11Key(wrapKeyType string, objClass string, keyLa
 		return nil, err
 	}
 	if moreThanMax {
-		fmt.Errorf("expected a Single Object... found %v exiting", len(p11ObjHandlers))
+		_ = fmt.Errorf("expected a Single Object... found %v exiting", len(p11ObjHandlers))
 		return nil, err
 	}
 	// finishes the search
@@ -1267,7 +1267,7 @@ func (p11w *Pkcs11Wrapper) WrapP11Key(wrapKeyType string, objClass string, keyLa
 			},
 		)
 		if err != nil {
-			fmt.Errorf("Cant retireve label of wrapping key %v", err)
+			_ = fmt.Errorf("Cant retireve label of wrapping key %v", err)
 			return nil, err
 		}
 		fmt.Printf("wrapping object %v out of hms with %s\n", p11ObjHandlers[0], wrappKeyLabel[0].Value)
@@ -1285,7 +1285,7 @@ func (p11w *Pkcs11Wrapper) WrapP11Key(wrapKeyType string, objClass string, keyLa
 				p11ObjHandlers[0],
 			)
 			if err != nil {
-				fmt.Errorf("Unable to Wrap Key %v", err)
+				_ = fmt.Errorf("Unable to Wrap Key %v", err)
 				return nil, err
 			} else {
 				fmt.Printf("Successfully Wrapped key %v", p11ObjHandlers[0])
@@ -1303,14 +1303,14 @@ func (p11w *Pkcs11Wrapper) WrapP11Key(wrapKeyType string, objClass string, keyLa
 				p11ObjHandlers[0],
 			)
 			if err != nil {
-				fmt.Errorf("Unable to Wrap Key %v\n", err)
+				_ = fmt.Errorf("Unable to Wrap Key %v\n", err)
 				return nil, err
 			} else {
 				fmt.Printf("Successfully Wrapped key %v", p11ObjHandlers[0])
 			}
 		}
 	} else {
-		fmt.Errorf("expected a single object.... exiting")
+		_ = fmt.Errorf("expected a single object.... exiting")
 		return nil, err
 	}
 	return
@@ -1789,7 +1789,7 @@ func GenerateCSR(priv crypto.Signer, req *CertificateRequest) (csr []byte, err e
 
 	csr, err = x509.CreateCertificateRequest(rand.Reader, &tpl, priv)
 	if err != nil {
-		fmt.Errorf("failed to generate a CSR: %v", err)
+		_ = fmt.Errorf("failed to generate a CSR: %v", err)
 
 		return
 	}
@@ -1825,7 +1825,7 @@ func (p11w *Pkcs11Wrapper) BCCSPKeyRequestGenerate(req *CertificateRequest, ec E
 	//Returns Public Key by Default unless privkeyflag set
 	pubkey, err := p11w.findKeyPairFromSKI(ec.SKI.Sha256Bytes, false)
 	if err != nil {
-		fmt.Printf("count not find key with label %c and byte value %c \n", ec.SKI.Sha256, ec.SKI.Sha256Bytes)
+		fmt.Printf("count not find key with label %s and byte value %s \n", ec.SKI.Sha256, ec.SKI.Sha256Bytes)
 	}
 	pub := *pubkey
 	ecpt, oid, err := ecPoint(p11w.Context, p11w.Session, pub)
