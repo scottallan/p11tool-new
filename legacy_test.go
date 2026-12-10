@@ -20,6 +20,7 @@ func stubDispatchWarn(t *testing.T) {
 	dispatch = func(d *actionDef, o *options, out io.Writer) error {
 		c := *d
 		c.needHSM = false
+		c.prepare = nil
 		c.run = func(*options, io.Writer) error { return nil }
 		return executeAction(&c, o, out)
 	}
