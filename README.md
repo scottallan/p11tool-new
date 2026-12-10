@@ -15,45 +15,47 @@ go build -o p11tool-new
 
 ```
 
-### Help
+### Help and subcommands
+`p11tool-new` has a grouped subcommand interface (built on cobra) and still accepts the legacy flat-flag form
+(`p11tool-new -action <action> [flags]`, single or double dash). Both forms run the same code.
+
 ```
-./p11tool-new -help
-Usage of p11tool-new:
-  -action string
-       list,import,generate,generateAndImport,generateSecret,generateAES,generateDES,unwrapECWithDES3,wrapKeyWithDES3,getSKI,SignHMAC384,TestAESGCM,generateCSR,importCert,deleteObj (default "list")
-  -allow_verification_with_non_compliant_keys
-       Allow a SignatureVerifier to use keys which are technically non-compliant with RFC6962.
-  -csrInfo string
-       json file with values for CSR Creation
-  -key string
-       Key as HEX String
-  -keyFile string
-       path to key you want to import or getSKI (default "/some/dir/key.pem)")
-  -keyLabel string
-       Label of CKK_GENERIC_SECRET (default "tmpkey")
-  -keyLen int
-       Key Length for CKK_GENERIC_SECRET (32,48,...) (default 32)
-  -keyStore string
-       Keystore Type (file,pkcs12) (default "file")
-  -keyStorepass string
-       Keystore Storepass (default "securekey")
-  -keyType string
-       Type of key (EC,RSA,GENERIC_SECRET,AES,SHA256_HMAC,SHA384_HMAC,DES3) (default "EC")
-  -lib string
-    	Location of pkcs11 library
-  -maxObjectsToList int
-       Paramter to be used with -action list to specify how many objects to print (default 50)
-  -objClass string
-       CKA_CLASS for Deletion of Objects
-  -outFile string
-       output file for CSR Generation (default "out.pem")
-  -pin string
-       Slot PIN (default "98765432")
-  -slot string
-       Slot Label (default "ForFabric")
-  -wrapKey string
-       DES3 Wrapping Key for unwrapping key material onto Gemalto (default "wrapKey")
+./p11tool-new --help             # grouped commands
+./p11tool-new generate --help    # only the flags relevant to generate
+./p11tool-new -help              # legacy flag listing
+./p11tool-new list --lib /usr/lib/softhsm/libsofthsm2.so --slot ForFabric --pin 1234
 ```
+
+HSM commands share `--lib` (default: search common SoftHSM2 paths), `--slot` (default `ForFabric`),
+`--pin` (default: prompt) and `--less` (default `true`). Flag names are unchanged (`--keyLabel`, `--keyType`, ...).
+
+| Legacy `-action` | Subcommand | Group |
+| --- | --- | --- |
+| `list` (default) | `list` | Token Object |
+| `deleteObj` | `delete` | Token Object |
+| `generate` | `generate` | Key |
+| `import` | `import` | Key |
+| `generateAndImport` | `generate-import` | Key |
+| `generateSecret` | `generate-secret` | Key |
+| `generateAES` | `generate-aes` | Key |
+| `generateDES` | `generate-des` | Key |
+| `generateCSR` | `csr` | Certificate |
+| `importCert` | `import-cert` | Certificate |
+| `wrapKeyWithDES3` | `wrap-des3` | Key Wrapping |
+| `wrapKeyWithAES` | `wrap-aes` | Key Wrapping |
+| `unwrapASYMWithDES3` | `unwrap-des3` | Key Wrapping |
+| `getSKI` | `ski` | SKI (no HSM) |
+| `getSkiFromCert` | `ski-cert` | SKI (no HSM) |
+| `getSkiFromB64Cert` | `ski-b64cert` | SKI (no HSM) |
+| `SignHMAC384` | `sign-hmac384` | Developer |
+| `TestAESGCM` | `test-aesgcm` | Developer |
+| `testEc` | `test-ec` | Developer |
+| `testRsa` | `test-rsa` | Developer |
+
+Behavior notes: errors go to stderr as `Error: <action> failed: <cause>` with a non-zero exit (2 for usage errors,
+1 for operation failures). An unknown legacy `-action` value is now rejected (it used to silently list objects).
+`generate-aes`, `generate-des` and `generate-secret` default `--keyType` to `AES`, `DES3` and `GENERIC_SECRET`.
+The legacy form of those actions requires the matching `-keyType` and now errors instead of silently doing nothing.
 
 ### Generating Secret
 Generate CKK_GENERIC_SECRET of 384 bit Length example
